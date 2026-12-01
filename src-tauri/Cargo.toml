@@ -1,0 +1,18 @@
+[package]
+name = "jiantext"
+version = "1.0.0"
+description = "简文本 Windows TXT 批量处理工具"
+authors = ["sangjk"]
+edition = "2021"
+
+[lib]
+name = "jiantext_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
