@@ -17,6 +17,38 @@ jobs:
           node-version: 22
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
+      - name: Create Windows icon resource
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force src-tauri/icons | Out-Null
+          $w = 32
+          $dib = New-Object System.IO.MemoryStream
+          $bw = New-Object System.IO.BinaryWriter($dib)
+          $bw.Write([int]40)
+          $bw.Write([int]$w)
+          $bw.Write([int]($w * 2))
+          $bw.Write([uint16]1)
+          $bw.Write([uint16]32)
+          $bw.Write([uint32]0)
+          $bw.Write([uint32]($w * $w * 4))
+          $bw.Write([int]0); $bw.Write([int]0); $bw.Write([uint32]0); $bw.Write([uint32]0)
+          for ($y=0; $y -lt $w; $y++) {
+            for ($x=0; $x -lt $w; $x++) {
+              $inside = (($x-16)*($x-16) + ($y-16)*($y-16)) -lt 210
+              if ($inside) { $bw.Write([byte]($x*5)); $bw.Write([byte](100+$y*3)); $bw.Write([byte]230); $bw.Write([byte]255) }
+              else { $bw.Write([byte]0); $bw.Write([byte]0); $bw.Write([byte]0); $bw.Write([byte]0) }
+            }
+          }
+          $bw.Write((New-Object byte[] 128))
+          $payload = $dib.ToArray()
+          $ico = New-Object System.IO.MemoryStream
+          $iw = New-Object System.IO.BinaryWriter($ico)
+          $iw.Write([uint16]0); $iw.Write([uint16]1); $iw.Write([uint16]1)
+          $iw.Write([byte]$w); $iw.Write([byte]$w); $iw.Write([byte]0); $iw.Write([byte]0)
+          $iw.Write([uint16]1); $iw.Write([uint16]32)
+          $iw.Write([uint32]$payload.Length); $iw.Write([uint32]22)
+          $iw.Write($payload)
+          [System.IO.File]::WriteAllBytes("src-tauri/icons/icon.ico", $ico.ToArray())
       - name: Install JavaScript dependencies
         run: npm install
       - name: Build Windows NSIS installer
